@@ -3,6 +3,7 @@ package tmtintegrator.pojo.psm;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Nested;
 
+import tmtintegrator.constants.GroupBy;
 import tmtintegrator.pojo.Index;
 import tmtintegrator.pojo.Parameters;
 import tmtintegrator.pojo.Subplex;
@@ -1223,6 +1224,52 @@ class PsmRecordTest {
         void overlabelRuleUnchanged() throws Exception {
             assertFalse((boolean) getField(buildRecord("N-term(304.2071), 3S(304.2071)", false), "labelFlag"));
             assertTrue((boolean) getField(buildRecord("N-term(304.2071), 3S(304.2071)", true), "labelFlag"));
+        }
+    }
+
+    @Nested
+    class SiteLocalizationTest {
+
+        private PsmRecord buildRecord(float minSiteProb, String ptmLocalization) {
+            Parameters params = buildStandardParams();
+            params.minSiteProb = minSiteProb;
+            params.columntag = "STY:79.9663";
+            Index index = buildStandardIndex();
+            index.ptmLocalcIndex = 23;
+            PsmRecord record = new PsmRecord(params, index);
+            String[] fields = Arrays.copyOf(buildStandardFields(), 24);
+            fields[1] = "PESTIDEK";
+            fields[11] = "3S(79.9663)";
+            fields[23] = ptmLocalization;
+            record.parsePsmRecord(String.join("\t", fields), new ArrayList<>(), new ArrayList<>());
+            record.analyzeByGroup(GroupBy.MULTI_PHOSPHO_SITE);
+            return record;
+        }
+
+        @Test
+        void siteExactlyAtTheThresholdIsLocalized() {
+            PsmRecord record = buildRecord(0.75f, "PES(0.7500)T(0.2500)IDEK");
+
+            // protein ID % start % end % sites % localized sites % localized positions
+            assertEquals("P12345%12%13%1%1%S12", record.getGroupKey());
+            assertEquals("PEsTIDEK", record.getPeptide());
+        }
+
+        @Test
+        void siteBelowTheThresholdIsNotLocalized() {
+            PsmRecord record = buildRecord(0.75f, "PES(0.7499)T(0.2501)IDEK");
+
+            assertEquals("P12345%12%13%1%0", record.getGroupKey());
+            assertEquals("PESTIDEK", record.getPeptide());
+        }
+
+        @Test
+        void siteExactlyAtAThresholdWithoutAnExactFloatIsLocalized() {
+            // 0.8f is slightly more than the double 0.8.
+            PsmRecord record = buildRecord(0.8f, "PES(0.8000)T(0.2000)IDEK");
+
+            assertEquals("P12345%12%13%1%1%S12", record.getGroupKey());
+            assertEquals("PEsTIDEK", record.getPeptide());
         }
     }
 }

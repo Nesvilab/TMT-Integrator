@@ -848,7 +848,7 @@ public class PsmRecord {
         for (Map.Entry<Integer, Double> entry : phosphoSiteData.probMap.entrySet()) {
             int key = entry.getKey();
             double probability = entry.getValue();
-            if (probability > parameters.minSiteProb) {
+            if (isLocalizedSite(probability)) {
                 phosphoSiteData.siteLocalCount++;
                 phosphoSiteData.siteLocalPos.append(peptide.charAt(key - 1)).append(pepsIndex + key);
             }
@@ -858,6 +858,16 @@ public class PsmRecord {
             }
             phosphoSiteData.endIndex = key;
         }
+    }
+
+    /**
+     * A site is localized when its probability is at or above min_site_prob. The probability is compared as a float,
+     * the type min_site_prob is read as, so that a site at exactly 0.8 passes a min_site_prob of 0.8: 0.8f is slightly
+     * more than the double 0.8. With min_site_prob 0, every site is localized, including the 0 placeholders of
+     * {@link #processSitesWithoutProbT()}.
+     */
+    private boolean isLocalizedSite(double probability) {
+        return (float) probability >= parameters.minSiteProb;
     }
 
     private List<Integer> extractSitePositionsInMod() {
@@ -957,7 +967,7 @@ public class PsmRecord {
         StringBuilder newPeptideSeq = new StringBuilder();
         for (int i = 0; i < peptide.length(); i++) {
             char aa = peptide.charAt(i);
-            if (phosphoSiteData.probMap.containsKey(i + 1) && phosphoSiteData.probMap.get(i + 1) >= parameters.minSiteProb) {
+            if (phosphoSiteData.probMap.containsKey(i + 1) && isLocalizedSite(phosphoSiteData.probMap.get(i + 1))) {
                 newPeptideSeq.append(Character.toLowerCase(aa));
             } else {
                 newPeptideSeq.append(aa);

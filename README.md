@@ -81,7 +81,7 @@ The description for TMT-Integrator's options are listed as follows.
 |-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------|------------|
 | Mod tag                 | PTM tag for generating PTM-specific reports, none: global data; S(79.9663),T(79.9663),Y(79.9663): phospho; K(114.0429): ubiquitin.                         | none       |
 | Use Glycan Compositions | For multi-mass report, index by glycan composition instead of mass to separate isomeric glycan compositions. Requires glycan assignment from PTM-Shepherd. | Disabled   |
-| Min site probability    | Site localization confidence threshold. -1: global; 0: as determined by the search engine; above 0 (e.g., 0.75): min PTMProphet site probability.          | -1 |
+| Min site probability    | Site localization confidence threshold. -1: global; 0: as determined by the search engine; above 0 (e.g., 0.75): min PTMProphet site probability; a site is localized when its probability is at or above it. | -1 |
 | Glycan FDR filter       | (Optional) Remove PSMs not passing glycan FDR at specified level (q-value). Set to -1 to ignore. Requires glycan assignment from PTM-Shepherd.            | -1 |
 
 | Advanced Options              | Description                                                                                                                                                                                                                                                                                                                                                      | Value                                   |
