@@ -43,7 +43,7 @@ class ReportDataTest {
 
         StringWriter stringWriter = new StringWriter();
         try (BufferedWriter writer = new BufferedWriter(stringWriter)) {
-            reportData.writeReportInfo(writer, groupKey, groupBy);
+            reportData.writeReportInfo(writer, groupKey, groupBy, 7);
         }
         return stringWriter.toString();
     }
@@ -54,6 +54,7 @@ class ReportDataTest {
         assertEquals(ReportInfo.HEADER_MODIFIED_PEPTIDE.split("\t").length, columns.length);
         assertEquals("N-term(304.2071)", columns[4]);
         assertEquals("0.95", columns[8]);
+        assertEquals("7", columns[9]); // Spectrum Number is the PSM count of the group, not of the peptide sequence
     }
 
     @Test
@@ -72,5 +73,6 @@ class ReportDataTest {
         assertEquals(ReportInfo.HEADER.split("\t").length, columns.length);
         assertEquals("ABCDEFG.PEPTIDE.HIJKLMN", columns[4]);
         assertEquals("0.95", columns[7]);
+        assertEquals("7", columns[8]);
     }
 }

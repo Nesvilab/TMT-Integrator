@@ -50,16 +50,26 @@ public class PsmProcessor {
     private final GroupBy groupBy;
     private final Map<String, Map<String, PsmInfo>> groupPsmMap; // <groupKey(report index), <fileName, psmInfo>>
     private final Map<String, Map<String, double[]>> groupAbundanceMap; // <groupKey(report index), <fileName, abundance>>
+    private final Map<String, Integer> groupPsmCountMap; // <groupKey(report index), number of PSMs from all files in the group>
 
     public PsmProcessor(Parameters parameters, GroupBy groupBy) {
         this.parameters = parameters;
         this.groupPsmMap = new HashMap<>();
         this.groupAbundanceMap = new TreeMap<>();
+        this.groupPsmCountMap = new HashMap<>();
         this.groupBy = groupBy;
     }
 
     public Map<String, Map<String, double[]>> getGroupAbundanceMap() {
         return groupAbundanceMap;
+    }
+
+    /**
+     * The number of PSMs behind each entry of the abundance map, with the same keys. A single-site entry made from several
+     * multi-site entries counts the PSMs of all of them.
+     */
+    public Map<String, Integer> getGroupPsmCountMap() {
+        return groupPsmCountMap;
     }
 
     /**
@@ -127,9 +137,7 @@ public class PsmProcessor {
                 takeMedianRatios(medianValues, psmInfo, index);
                 medianValues[medianValues.length - 1] = psmInfo.totalRefInt; // add total reference intensity
                 fileAbundanceMap.put(filePath, medianValues);
-                if (groupBy == GroupBy.GENE || groupBy == GroupBy.PROTEIN_ID) {
-                    numPsm += psmInfo.psmRecords.size();
-                }
+                numPsm += psmInfo.psmRecords.size();
 
                 // get assigned modification for modified peptide report
                 if (groupBy == GroupBy.MODIFIED_PEPTIDE) {
@@ -143,6 +151,7 @@ public class PsmProcessor {
             String globalGenePepSeq = createGlobalGenePepSeq(geneSet, proteinMap, numPsm, lr[0], lr[1]);
             groupKey = updateGroupKey(groupKey, globalGenePepSeq, maxPeptideProb, assignedModifications);
             groupAbundanceMap.put(groupKey, fileAbundanceMap);
+            groupPsmCountMap.put(groupKey, numPsm);
         }
 
         myPrint(groupAbundanceMap.size() + " entries in abundance map", "INFO");
@@ -162,10 +171,13 @@ public class PsmProcessor {
         // Remove multiple sites if single site exists
         removeMultiSites(keyMap);
         // Calculate the median abundance
-        Map<String, Map<String, double[]>> newGroupAbundanceMap = calculateMedianAbundance(keyMap);
+        Map<String, Integer> newGroupPsmCountMap = new HashMap<>();
+        Map<String, Map<String, double[]>> newGroupAbundanceMap = calculateMedianAbundance(keyMap, newGroupPsmCountMap);
         // Update the group abundance map
         groupAbundanceMap.clear();
         groupAbundanceMap.putAll(newGroupAbundanceMap);
+        groupPsmCountMap.clear();
+        groupPsmCountMap.putAll(newGroupPsmCountMap);
     }
 
     // region helper methods
@@ -461,24 +473,27 @@ public class PsmProcessor {
         }
     }
 
-    private Map<String, Map<String, double[]>> calculateMedianAbundance(Map<String, List<String>> keyMap) {
+    private Map<String, Map<String, double[]>> calculateMedianAbundance(Map<String, List<String>> keyMap, Map<String, Integer> newGroupPsmCountMap) {
         Map<String, Map<String, double[]>> newGroupAbundanceMap = new HashMap<>();
         for (String key : keyMap.keySet()) {
             List<String> keyList = keyMap.get(key);
+            int psmCount = keyList.stream().mapToInt(k -> groupPsmCountMap.getOrDefault(k, 0)).sum();
+            String newKey;
             if (keyList.size() > 1) {
                 // <fileName, abundances>
                 Map<String, List<double[]>> groupFileAbnMap = new HashMap<>();
                 aggregateAbundance(keyList, groupFileAbnMap);
                 Map<String, double[]> updatedAbnMap = calculateUpdatedAbundance(groupFileAbnMap);
 
-                String newKey = createNewGroupKey(key, keyList);
+                newKey = createNewGroupKey(key, keyList);
                 newGroupAbundanceMap.put(newKey, updatedAbnMap);
             } else {
                 String[] keyParts = keyList.get(0).split("\t");
-                String newKey = key + "\t" + keyParts[1] + "\t" + keyParts[2] + "\t" + keyParts[3] + "\t"
+                newKey = key + "\t" + keyParts[1] + "\t" + keyParts[2] + "\t" + keyParts[3] + "\t"
                         + keyParts[4] + "\t" + keyParts[5] + "\t" + keyParts[6] + "\t" + keyParts[7];
                 newGroupAbundanceMap.put(newKey, groupAbundanceMap.get(keyList.get(0)));
             }
+            newGroupPsmCountMap.put(newKey, psmCount);
         }
         return newGroupAbundanceMap;
     }

@@ -14,11 +14,8 @@
 
 package tmtintegrator.pojo;
 
-import java.util.*;
-
 public class ExtraPsmInfo {
     // region psm.tsv columns
-    private final Set<String> spectrums;
     private String protein;
     private String entryName;
     private String gene;
@@ -32,19 +29,7 @@ public class ExtraPsmInfo {
     private String indistinguishableProteins;
     // endregion
 
-    public ExtraPsmInfo() {
-        this.spectrums = new TreeSet<>();
-    }
-
     // region getters and setters
-    public Set<String> getSpectrums() {
-        return spectrums;
-    }
-
-    public void addSpectrum(String spectrum) {
-        this.spectrums.add(spectrum);
-    }
-
     public String getProtein() {
         return protein;
     }

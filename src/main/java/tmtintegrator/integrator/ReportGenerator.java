@@ -47,14 +47,16 @@ public class ReportGenerator {
     private final GroupBy groupBy;
     private final NormType normType;
     private final List<Map<String, Map<String, double[]>>> plexAbundanceMaps;
+    private final Map<String, Integer> groupPsmCountMap; // <groupKey, number of PSMs in the group>, for the Spectrum Number column
 
     public ReportGenerator(Parameters parameters, ReportData reportData, GroupBy groupBy, NormType normType,
-                           List<Map<String, Map<String, double[]>>> plexAbundanceMaps) {
+                           List<Map<String, Map<String, double[]>>> plexAbundanceMaps, Map<String, Integer> groupPsmCountMap) {
         this.parameters = parameters;
         this.reportData = reportData;
         this.groupBy = groupBy;
         this.normType = normType;
         this.plexAbundanceMaps = plexAbundanceMaps;
+        this.groupPsmCountMap = groupPsmCountMap;
     }
 
     public void generateReports() throws IOException {
@@ -232,7 +234,7 @@ public class ReportGenerator {
                 if (groupBy == GroupBy.GENE) {
                     writer.write(displayKey.replace("%", "_"));
                 } else {
-                    reportData.writeReportInfo(writer, displayKey, groupBy);
+                    reportData.writeReportInfo(writer, displayKey, groupBy, groupPsmCountMap.getOrDefault(groupKey, 0));
                 }
                 writeData(writer, type, avgAbundance, groupKey);
                 writer.newLine();

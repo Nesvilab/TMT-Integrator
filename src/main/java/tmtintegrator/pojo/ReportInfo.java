@@ -67,12 +67,13 @@ public class ReportInfo {
      * Propagate extra info for peptide and site level report from original psm file.
      *
      * @param extraPsmInfoMap <peptide, extra columns>
+     * @param psmCount        number of PSMs in the row's group, written as Spectrum Number. It counts only the PSMs that
+     *                        passed the filters and went into this row, not every PSM of the row's peptide sequences.
      */
-    public void propagateExtraInfo(Map<String, ExtraPsmInfo> extraPsmInfoMap, BufferedWriter writer, String assignedMods) throws IOException {
+    public void propagateExtraInfo(Map<String, ExtraPsmInfo> extraPsmInfoMap, BufferedWriter writer, String assignedMods, int psmCount) throws IOException {
         // get all peptide for this index
         String[] peptides = peptide.split(";");
         // deduplicate and group extra info for each peptide in the same index
-        Set<String> spectrums = new TreeSet<>();
         Set<String> proteins = new TreeSet<>();
         Set<String> entryNames = new TreeSet<>();
         Set<String> proteinDescs = new TreeSet<>();
@@ -81,7 +82,6 @@ public class ReportInfo {
 
         for (String peptide : peptides) {
             ExtraPsmInfo extraPsmInfo = extraPsmInfoMap.get(peptide.toUpperCase()); // upper case in psm file
-            spectrums.addAll(extraPsmInfo.getSpectrums());
             proteins.add(extraPsmInfo.getProtein());
             entryNames.add(extraPsmInfo.getEntryName());
             proteinDescs.add(extraPsmInfo.getProteinDesc());
@@ -107,7 +107,7 @@ public class ReportInfo {
                 start + "\t" +
                 end + "\t" +
                 maxPepProb + "\t" +
-                spectrums.size() + "\t" + // Just for clarity in case of large number of spectrum
+                psmCount + "\t" +
                 String.join(";", proteins) + "\t" +
                 String.join(";", entryNames) + "\t" +
                 String.join(";", proteinDescs) + "\t" +

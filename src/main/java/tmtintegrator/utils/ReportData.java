@@ -70,7 +70,10 @@ public class ReportData {
         }
     }
 
-    public void writeReportInfo(BufferedWriter writer, String infoString, GroupBy groupBy) throws IOException {
+    /**
+     * @param psmCount number of PSMs in the row's group, written as Spectrum Number in the peptide-level and site-level reports
+     */
+    public void writeReportInfo(BufferedWriter writer, String infoString, GroupBy groupBy, int psmCount) throws IOException {
         String[] parts = infoString.split("\t", -1); // keep an empty trailing Assigned Modifications
         // extract report info
         ReportInfo reportInfo = new ReportInfo(parts, groupBy);
@@ -79,9 +82,9 @@ public class ReportData {
         if (groupBy == GroupBy.PROTEIN_ID) {
             reportInfo.propagateExtraInfoProtein(proteinMap, writer);
         } else if (groupBy == GroupBy.MODIFIED_PEPTIDE) {
-            reportInfo.propagateExtraInfo(extraPsmInfoMap, writer, parts[parts.length - 1]);
+            reportInfo.propagateExtraInfo(extraPsmInfoMap, writer, parts[parts.length - 1], psmCount);
         } else {
-            reportInfo.propagateExtraInfo(extraPsmInfoMap, writer, null);
+            reportInfo.propagateExtraInfo(extraPsmInfoMap, writer, null, psmCount);
         }
     }
 
@@ -103,10 +106,8 @@ public class ReportData {
         String peptide = PsmRecord.stripBracketMods(fields[index.pepcIndex]);
         ExtraPsmInfo extraPsmInfo = extraPsmInfoMap.computeIfAbsent(peptide, k -> new ExtraPsmInfo());
 
-        extraPsmInfo.addSpectrum(fields[index.spectrumIndex]);
-
-        if (extraPsmInfo.getSpectrums().size() == 1) {
-            // Only update the first time
+        if (extraPsmInfo.getProtein() == null) {
+            // Only update from the first PSM of the peptide
             extraPsmInfo.setProtein(fields[index.proteincIndex]);
             extraPsmInfo.setEntryName(getFieldOrEmpty(fields, index.entryNameIndex));
             extraPsmInfo.setGene(fields[index.genecIndex]);

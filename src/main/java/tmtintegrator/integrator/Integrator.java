@@ -57,12 +57,17 @@ public class Integrator {
 
         // Process each plex
         List<Map<String, Map<String, double[]>>> plexAbundanceMaps = new ArrayList<>();
+        Map<String, Integer> groupPsmCountMap = null; // Every plex groups the same PSMs, so the first plex's counts serve all.
         for (int i = 0; i < parameters.subplexes.size(); i++) {
             myPrint("Processing plex " + (i + 1) + " (reference channel: " + parameters.subplexes.get(i).refTag + ")", "INFO");
             for (Psm psm : psmList) {
                 psm.setActivePlex(i);
             }
-            plexAbundanceMaps.add(normAndQuantification(groupBy, protNorm, secondProcess, psmList));
+            PsmProcessor processor = normAndQuantification(groupBy, protNorm, secondProcess, psmList);
+            plexAbundanceMaps.add(processor.getGroupAbundanceMap());
+            if (groupPsmCountMap == null) {
+                groupPsmCountMap = processor.getGroupPsmCountMap();
+            }
         }
 
         // reset groupBy for single-site
@@ -77,11 +82,11 @@ public class Integrator {
         myPrint("Analyzed by group " + groupBy.name(), "INFO");
 
         // Generate reports
-        ReportGenerator reporter = new ReportGenerator(parameters, reportData, groupBy, protNorm, plexAbundanceMaps);
+        ReportGenerator reporter = new ReportGenerator(parameters, reportData, groupBy, protNorm, plexAbundanceMaps, groupPsmCountMap);
         reporter.generateReports();
     }
 
-    private Map<String, Map<String, double[]>> normAndQuantification(GroupBy groupBy, NormType protNorm, boolean secondProcess, List<Psm> psmList) {
+    private PsmProcessor normAndQuantification(GroupBy groupBy, NormType protNorm, boolean secondProcess, List<Psm> psmList) {
         PsmProcessor processor = new PsmProcessor(parameters, groupBy);
         processor.groupPsm(psmList);
 
@@ -104,6 +109,6 @@ public class Integrator {
             myPrint("Single-site generation done", "INFO");
         }
 
-        return groupAbundanceMap;
+        return processor;
     }
 }
