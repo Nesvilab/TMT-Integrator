@@ -175,6 +175,10 @@ public class PsmPreProcessor {
                     System.exit(1);
                 }
             }
+            if (!(title.contains("Resolution ") && title.contains("SNR ")) && (parameters.minResolution > 0 || parameters.minSNR > 0)) {
+                myPrint(psmFile.getAbsolutePath() + " has no Resolution and SNR columns, so min_resolution (" + parameters.minResolution
+                        + ") and min_snr (" + parameters.minSNR + ") do not filter its PSMs. IonQuant writes these columns only when it quantifies Thermo .raw files.", "WARN");
+            }
 
             getColumnIndex(title, psmFile);
             Index index = parameters.indMap.get(psmFile.getAbsolutePath());
