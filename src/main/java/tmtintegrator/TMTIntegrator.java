@@ -17,10 +17,12 @@ package tmtintegrator;
 import static tmtintegrator.utils.Utils.myPrint;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 
 import tmtintegrator.config.ArgumentParser;
 import tmtintegrator.config.ConfigLoader;
+import tmtintegrator.constants.GroupBy;
 import tmtintegrator.integrator.Integrator;
 import tmtintegrator.integrator.PsmPreProcessor;
 import tmtintegrator.pojo.Parameters;
@@ -107,21 +109,30 @@ public class TMTIntegrator {
         return param.abn_type == 1 && (param.protNorm >= 1 && param.protNorm < 3);
     }
 
+    /**
+     * The report levels written when groupby is -1, for every normalization: gene (unless geneflag), protein, peptide, and
+     * then the site levels for PTM data, or the modified-peptide report for global data.
+     */
+    static List<Integer> allGroupByLevels(int startGroupBy, int endGroupBy, Parameters param) {
+        List<Integer> levels = new ArrayList<>();
+        for (int i = startGroupBy; i <= endGroupBy; i++) {
+            levels.add(i);
+        }
+        if (endGroupBy == 2 && param.modAA.isEmpty() && "none".equals(param.modTagSet.stream().findFirst().orElse(null))) {
+            // currently the modified peptide reports are only generated when no mod tags are specified because of the integral PSM filtering under multiple criteria
+            levels.add(GroupBy.MODIFIED_PEPTIDE.getValue());
+        }
+        return levels;
+    }
+
     private void processGroupBy(int startGroupBy, int endGroupBy, List<Psm> psmList) throws IOException {
         Integrator integrator = new Integrator(param, reportData);
         if (param.groupBy >= 0) {
             integrator.run(param.groupBy, param.protNorm, psmList);
         } else {
-            for (int i = startGroupBy; i <= endGroupBy; i++) {
+            for (int i : allGroupByLevels(startGroupBy, endGroupBy, param)) {
                 myPrint("Start to process GroupBy: " + i, "INFO");
                 integrator.run(i, param.protNorm, psmList);
-            }
-
-            if (endGroupBy == 2 && param.modAA.isEmpty() && "none".equals(param.modTagSet.stream().findFirst().orElse(null))) {
-                // currently the modified peptide reports are only generated when on mod tags are specified because of the integral PSM filtering under multiple criteria
-                int j = 6;
-                myPrint("Start to process GroupBy: " + j, "INFO");
-                integrator.run(j, param.protNorm, psmList);
             }
         }
     }
@@ -139,7 +150,7 @@ public class TMTIntegrator {
                 }
             }
         } else {
-            for (int i = startGroupBy; i <= endGroupBy; i++) {
+            for (int i : allGroupByLevels(startGroupBy, endGroupBy, param)) {
                 for (int j = 0; j <= normalizationOptions; j++) {
                     if ((param.abn_type == 1) && (i < 1 || i >= 3)) {
                         myPrint("Start to process GroupBy: " + i + "_protNorm=" + j, "INFO");
